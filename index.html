@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Anagramador</title>
+  <meta name="description" content="Anagramador rápido y elástico de palabras" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Anagramador" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg-top: #182235;
+      --bg-bottom: #0b1120;
+      --surface: rgba(30, 41, 59, 0.72);
+      --surface-border: rgba(148, 163, 184, 0.16);
+      --slot-bg: rgba(15, 23, 42, 0.55);
+      --slot-border: rgba(148, 163, 184, 0.22);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-2: #818cf8;
+      --tile-bg: linear-gradient(160deg, #ffffff 0%, #e2e8f0 100%);
+      --tile-text: #0f172a;
+      --tile-lip: #94a3b8;
+      --locked-bg: linear-gradient(160deg, #fef3c7 0%, #fcd34d 100%);
+      --locked-border: #f59e0b;
+      --locked-lip: #d97706;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+      --spring-drop: cubic-bezier(0.18, 1.3, 0.32, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(ellipse at 50% 0%, var(--bg-top) 0%, var(--bg-bottom) 75%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Minimal Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #0b1120;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    /* Input Bar */
+    .input-bar {
+      display: flex;
+      gap: 10px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.35);
+    }
+
+    .input-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .word-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px;
+      padding: 11px 66px 11px 14px;
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .word-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    .word-input::placeholder {
+      text-transform: none;
+      letter-spacing: normal;
+      color: #64748b;
+      font-weight: 400;
+    }
+
+    .char-counter {
+      position: absolute;
+      right: 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: rgba(30, 41, 59, 0.9);
+      padding: 3px 7px;
+      border-radius: 6px;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-counter.near { color: #fbbf24; }
+    .char-counter.max { color: var(--danger); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border-radius: 11px;
+      border: 1px solid var(--surface-border);
+      background: rgba(51, 65, 85, 0.55);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s var(--spring), background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(71, 85, 105, 0.8);
+      border-color: rgba(148, 163, 184, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.36);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--surface-border);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+
+    /* Main Workspace Card */
+    .workspace {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--surface-border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      min-height: 240px;
+      justify-content: center;
+    }
+
+    .workspace.is-empty {
+      gap: 8px;
+      min-height: 200px;
+    }
+
+    .empty-state {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      text-align: center;
+    }
+
+    /* Formed Word Cartel */
+    .word-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 14px;
+      padding: 9px 16px;
+      max-width: 100%;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.16s var(--spring), background-color 0.16s ease;
+    }
+
+    .word-banner:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.9);
+      transform: translateY(-1px);
+    }
+
+    .word-banner:active {
+      transform: scale(0.98);
+    }
+
+    .formed-word {
+      font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+      font-size: clamp(1.05rem, 3.2vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      word-break: break-all;
+      text-align: center;
+    }
+
+    .length-pill {
+      flex-shrink: 0;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(129, 140, 248, 0.18);
+      color: #c7d2fe;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Elastic Board Stage */
+    .board-stage {
+      position: relative;
+      width: 100%;
+      touch-action: none;
+      transition: height 0.22s ease;
+    }
+
+    .slot-guide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 12px;
+      background: var(--slot-bg);
+      border: 1.5px dashed var(--slot-border);
+      pointer-events: none;
+      transition: transform 0.22s var(--spring), border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      will-change: transform;
+    }
+
+    .slot-guide.is-target {
+      border-style: solid;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Letter Tile */
+    .tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 12px;
+      background: var(--tile-bg);
+      color: var(--tile-text);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 0 var(--tile-lip), 0 6px 14px rgba(0, 0, 0, 0.32);
+      touch-action: none;
+      user-select: none;
+      z-index: 2;
+      will-change: transform;
+      transition:
+        transform 240ms var(--spring),
+        box-shadow 180ms ease,
+        background 160ms ease,
+        border-color 160ms ease;
+    }
+
+    .tile:hover:not(.is-dragging):not(.is-locked) {
+      filter: brightness(1.03);
+    }
+
+    .tile.is-dropping {
+      transition:
+        transform 260ms var(--spring-drop),
+        box-shadow 200ms ease;
+      z-index: 40;
+    }
+
+    .tile.is-dragging {
+      transition: box-shadow 120ms ease;
+      cursor: grabbing;
+      z-index: 100;
+      box-shadow:
+        0 16px 32px rgba(0, 0, 0, 0.48),
+        0 0 0 2.5px var(--accent);
+    }
+
+    .tile.is-selected {
+      box-shadow:
+        0 6px 0 var(--tile-lip),
+        0 10px 22px rgba(56, 189, 248, 0.35),
+        0 0 0 3px var(--accent);
+      z-index: 15;
+    }
+
+    .tile.is-locked {
+      background: var(--locked-bg);
+      border-color: var(--locked-border);
+      box-shadow: 0 4px 0 var(--locked-lip), 0 6px 14px rgba(245, 158, 11, 0.25);
+      cursor: default;
+    }
+
+    .tile-char {
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .tile.is-vowel::after {
+      content: '';
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.32);
+      pointer-events: none;
+    }
+
+    /* Crisp SVG Lock Button */
+    .lock-btn {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: none;
+      background: rgba(15, 23, 42, 0.08);
+      color: rgba(15, 23, 42, 0.42);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s var(--spring), opacity 0.14s ease;
+    }
+
+    .lock-btn svg {
+      width: 11px;
+      height: 11px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tile:hover .lock-btn {
+      background: rgba(15, 23, 42, 0.14);
+      color: rgba(15, 23, 42, 0.85);
+    }
+
+    .lock-btn:hover {
+      transform: scale(1.14);
+    }
+
+    .board-stage.compact-tiles .lock-btn {
+      width: 15px;
+      height: 15px;
+      top: 2px;
+      right: 2px;
+      border-radius: 4px;
+    }
+
+    .board-stage.compact-tiles .lock-btn svg {
+      width: 9px;
+      height: 9px;
+    }
+
+    .tile.is-locked .lock-btn {
+      background: #f59e0b;
+      color: #ffffff;
+      opacity: 1;
+    }
+
+    /* Locked Shake Animation */
+    @keyframes lockedWiggle {
+      0%, 100% { margin-left: 0; }
+      25% { margin-left: -4px; }
+      50% { margin-left: 4px; }
+      75% { margin-left: -2px; }
+    }
+
+    .tile.shake {
+      animation: lockedWiggle 220ms ease;
+    }
+
+    /* Action Bar */
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .actions-bar svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(70px);
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 9px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.24s var(--spring), opacity 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: max(14px, env(safe-area-inset-top)) 12px max(32px, env(safe-area-inset-bottom));
+      }
+
+      .app {
+        gap: 14px;
+      }
+
+      .workspace {
+        padding: 18px 12px;
+        border-radius: 18px;
+        gap: 18px;
+      }
+
+      .input-bar {
+        padding: 8px;
+      }
+
+      .word-input {
+        font-size: 0.95rem;
+        padding: 10px 60px 10px 12px;
+      }
+
+      .lock-btn {
+        width: 18px;
+        height: 18px;
+        top: 2px;
+        right: 2px;
+      }
+
+      .lock-btn svg {
+        width: 10px;
+        height: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <h1>Anagramador</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost hidden" id="btnInstall" title="Instalar app">
+          Instalar
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnShare" disabled title="Copiar link">
+          Compartir
+        </button>
+      </div>
+    </header>
+
+    <form class="input-bar" id="wordForm" autocomplete="off">
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="wordInput"
+          class="word-input"
+          placeholder="Escribe una palabra (hasta 25 letras)..."
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <span class="char-counter" id="charCounter">0/25</span>
+      </div>
+      <button type="submit" class="btn btn-primary" id="btnLoad">Cargar</button>
+    </form>
+
+    <section class="workspace is-empty" id="workspace">
+      <p class="empty-state" id="emptyState">Ingresa una palabra arriba para empezar.</p>
+
+      <div class="word-banner hidden" id="wordBanner" title="Toca para copiar">
+        <span class="formed-word" id="formedWord"></span>
+        <span class="length-pill" id="lengthPill"></span>
+      </div>
+
+      <div class="board-stage hidden" id="boardStage"></div>
+
+      <div class="actions-bar hidden" id="actionsBar">
+        <button type="button" class="btn btn-primary" id="btnShuffle">
+          <svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          Mezclar
+        </button>
+        <button type="button" class="btn" id="btnSortAZ" title="Ordenar letras libres A-Z">
+          A–Z
+        </button>
+        <button type="button" class="btn" id="btnUnlockAll" disabled title="Desbloquear todas las letras">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          Desbloquear
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const MAX_LETTERS = 25;
+      const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
+
+      const LOCK_SVG_CLOSED = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+      const LOCK_SVG_OPEN = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>';
+
+      // DOM refs
+      const wordForm = document.getElementById('wordForm');
+      const wordInput = document.getElementById('wordInput');
+      const charCounter = document.getElementById('charCounter');
+      const workspace = document.getElementById('workspace');
+      const emptyState = document.getElementById('emptyState');
+      const wordBanner = document.getElementById('wordBanner');
+      const formedWordEl = document.getElementById('formedWord');
+      const lengthPillEl = document.getElementById('lengthPill');
+      const boardStage = document.getElementById('boardStage');
+      const actionsBar = document.getElementById('actionsBar');
+      const btnShuffle = document.getElementById('btnShuffle');
+      const btnSortAZ = document.getElementById('btnSortAZ');
+      const btnUnlockAll = document.getElementById('btnUnlockAll');
+      const btnShare = document.getElementById('btnShare');
+      const btnInstall = document.getElementById('btnInstall');
+      const toastEl = document.getElementById('toast');
+
+      // Persistent State
+      const state = {
+        tiles: [],          // [{ id, char, locked, el, lockBtn }]
+        slots: [],          // [{ x, y, cx, cy, w, h, guideEl }]
+        tileSize: 56,
+        selectedId: null,
+        dragging: null      // active drag session
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 1800);
+      }
+
+      function extractLetters(str) {
+        if (!str) return [];
+        const normalized = str
+          .toUpperCase()
+          .replace(/Á/g, 'A')
+          .replace(/É/g, 'E')
+          .replace(/Í/g, 'I')
+          .replace(/Ó/g, 'O')
+          .replace(/Ú/g, 'U')
+          .replace(/Ü/g, 'U');
+        return (normalized.match(/[A-ZÑ]/g) || []).slice(0, MAX_LETTERS);
+      }
+
+      function updateCounter() {
+        const len = extractLetters(wordInput.value).length;
+        charCounter.textContent = `${len}/${MAX_LETTERS}`;
+        charCounter.classList.toggle('near', len >= 20 && len < MAX_LETTERS);
+        charCounter.classList.toggle('max', len >= MAX_LETTERS);
+      }
+
+      // =======================================================================
+      // Responsive Slot Geometry Calculation
+      // =======================================================================
+      function computeLayout() {
+        const count = state.tiles.length;
+        if (count === 0) return;
+
+        const stageWidth = Math.max(240, boardStage.clientWidth);
+        const isMobile = window.innerWidth <= 600;
+        const maxTile = isMobile ? 54 : 64;
+        const minSingleRow = isMobile ? 36 : 44;
+        let gap = isMobile ? 6 : 10;
+
+        let tileSize;
+        let rowsConfig = [];
+
+        const singleRowFit = Math.floor((stageWidth - (count - 1) * gap) / count);
+        if (singleRowFit >= minSingleRow) {
+          tileSize = Math.min(maxTile, singleRowFit);
+          rowsConfig = [count];
+        } else {
+          tileSize = isMobile ? 46 : 54;
+          gap = isMobile ? 7 : 10;
+          const maxCols = Math.max(3, Math.floor((stageWidth + gap) / (tileSize + gap)));
+          const numRows = Math.ceil(count / maxCols);
+          const basePerRow = Math.floor(count / numRows);
+          const extra = count % numRows;
+          for (let r = 0; r < numRows; r++) {
+            rowsConfig.push(basePerRow + (r < extra ? 1 : 0));
+          }
+        }
+
+        state.tileSize = tileSize;
+        boardStage.classList.toggle('compact-tiles', tileSize < 44);
+        const tileHeight = Math.round(tileSize * 1.06);
+        const rowGap = gap + 8;
+        const totalHeight = rowsConfig.length * tileHeight + (rowsConfig.length - 1) * rowGap;
+        boardStage.style.height = `${totalHeight}px`;
+
+        const fontSize = Math.max(17, Math.round(tileSize * 0.44));
+
+        let slotIdx = 0;
+        rowsConfig.forEach((colsInRow, rIdx) => {
+          const rowWidth = colsInRow * tileSize + (colsInRow - 1) * gap;
+          const startX = Math.round((stageWidth - rowWidth) / 2);
+          const y = rIdx * (tileHeight + rowGap);
+
+          for (let c = 0; c < colsInRow; c++) {
+            const x = startX + c * (tileSize + gap);
+            const slot = state.slots[slotIdx];
+            slot.x = x;
+            slot.y = y;
+            slot.cx = x + tileSize / 2;
+            slot.cy = y + tileHeight / 2;
+            slot.w = tileSize;
+            slot.h = tileHeight;
+
+            slot.guideEl.style.width = `${tileSize}px`;
+            slot.guideEl.style.height = `${tileHeight}px`;
+            slot.guideEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            slotIdx++;
+          }
+        });
+
+        state.tiles.forEach((tile, idx) => {
+          tile.el.style.width = `${tileSize}px`;
+          tile.el.style.height = `${tileHeight}px`;
+          tile.el.style.fontSize = `${fontSize}px`;
+          if (!state.dragging || state.dragging.tile !== tile) {
+            positionTileAtSlot(tile, idx);
+          }
+        });
+      }
+
+      function positionTileAtSlot(tile, slotIdx) {
+        const slot = state.slots[slotIdx];
+        if (!slot) return;
+        const lift = state.selectedId === tile.id ? -6 : 0;
+        tile.el.style.transform = `translate3d(${slot.x}px, ${slot.y + lift}px, 0)`;
+      }
+
+      function positionAllTiles(excludeTile = null) {
+        state.tiles.forEach((tile, idx) => {
+          if (tile === excludeTile) return;
+          positionTileAtSlot(tile, idx);
+        });
+      }
+
+      // =======================================================================
+      // Word Banner & Action States
+      // =======================================================================
+      function updateWordBannerAndControls() {
+        const count = state.tiles.length;
+        const hasTiles = count > 0;
+
+        workspace.classList.toggle('is-empty', !hasTiles);
+        emptyState.classList.toggle('hidden', hasTiles);
+        wordBanner.classList.toggle('hidden', !hasTiles);
+        boardStage.classList.toggle('hidden', !hasTiles);
+        actionsBar.classList.toggle('hidden', !hasTiles);
+        btnShare.disabled = !hasTiles;
+
+        if (!hasTiles) return;
+
+        const word = state.tiles.map(t => t.char).join('');
+        formedWordEl.textContent = word;
+        lengthPillEl.textContent = `${count} ${count === 1 ? 'letra' : 'letras'}`;
+
+        const unlockedCount = state.tiles.filter(t => !t.locked).length;
+        const lockedCount = count - unlockedCount;
+        btnShuffle.disabled = unlockedCount < 2;
+        btnSortAZ.disabled = unlockedCount < 2;
+        btnUnlockAll.disabled = lockedCount === 0;
+      }
+
+      // =======================================================================
+      // Build Word Board (Persistent DOM Nodes)
+      // =======================================================================
+      function loadWord(letters, lockedMask = 0) {
+        state.selectedId = null;
+        state.dragging = null;
+        state.tiles = [];
+        state.slots = [];
+        boardStage.innerHTML = '';
+
+        if (letters.length === 0) {
+          updateWordBannerAndControls();
+          syncUrl();
+          return;
+        }
+
+        const guidesFrag = document.createDocumentFragment();
+        const tilesFrag = document.createDocumentFragment();
+
+        letters.forEach((char, idx) => {
+          const guideEl = document.createElement('div');
+          guideEl.className = 'slot-guide';
+          guidesFrag.appendChild(guideEl);
+          state.slots.push({ x: 0, y: 0, cx: 0, cy: 0, w: 0, h: 0, guideEl });
+
+          const locked = Boolean(lockedMask & (1 << idx));
+          const el = document.createElement('div');
+          el.className = 'tile';
+          if (VOWELS.has(char)) el.classList.add('is-vowel');
+          if (locked) el.classList.add('is-locked');
+
+          const charSpan = document.createElement('span');
+          charSpan.className = 'tile-char';
+          charSpan.textContent = char;
+          el.appendChild(charSpan);
+
+          const lockBtn = document.createElement('button');
+          lockBtn.type = 'button';
+          lockBtn.className = 'lock-btn';
+          lockBtn.title = locked ? 'Desbloquear' : 'Bloquear posición';
+          lockBtn.innerHTML = locked ? LOCK_SVG_CLOSED : LOCK_SVG_OPEN;
+          el.appendChild(lockBtn);
+
+          const tile = { id: idx, char, locked, el, lockBtn };
+
+          lockBtn.addEventListener('pointerdown', e => e.stopPropagation());
+          lockBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            toggleLock(tile);
+          });
+
+          el.addEventListener('pointerdown', e => onTilePointerDown(e, tile));
+          el.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            toggleLock(tile);
+          });
+
+          state.tiles.push(tile);
+          tilesFrag.appendChild(el);
+        });
+
+        boardStage.appendChild(guidesFrag);
+        boardStage.appendChild(tilesFrag);
+
+        updateWordBannerAndControls();
+        computeLayout();
+        syncUrl();
+      }
+
+      // =======================================================================
+      // Tile Lock, Shuffle, Sort & Swap
+      // =======================================================================
+      function toggleLock(tile) {
+        tile.locked = !tile.locked;
+        tile.el.classList.toggle('is-locked', tile.locked);
+        tile.lockBtn.innerHTML = tile.locked ? LOCK_SVG_CLOSED : LOCK_SVG_OPEN;
+        tile.lockBtn.title = tile.locked ? 'Desbloquear' : 'Bloquear posición';
+
+        if (tile.locked && state.selectedId === tile.id) {
+          state.selectedId = null;
+          tile.el.classList.remove('is-selected');
+          positionTileAtSlot(tile, state.tiles.indexOf(tile));
+        }
+
+        updateWordBannerAndControls();
+        syncUrl();
+      }
+
+      function unlockAll() {
+        let changed = false;
+        state.tiles.forEach(tile => {
+          if (tile.locked) {
+            tile.locked = false;
+            tile.el.classList.remove('is-locked');
+            tile.lockBtn.innerHTML = LOCK_SVG_OPEN;
+            tile.lockBtn.title = 'Bloquear posición';
+            changed = true;
+          }
+        });
+        if (changed) {
+          updateWordBannerAndControls();
+          syncUrl();
+        }
+      }
+
+      function shuffleUnlocked() {
+        const unlockedIndices = [];
+        const unlockedTiles = [];
+
+        state.tiles.forEach((tile, idx) => {
+          if (!tile.locked) {
+            unlockedIndices.push(idx);
+            unlockedTiles.push(tile);
+          }
+        });
+
+        if (unlockedTiles.length < 2) return;
+
+        clearSelection();
+
+        const shuffled = [...unlockedTiles];
+        for (let attempt = 0; attempt < 8; attempt++) {
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          const changed = shuffled.some((t, i) => t.char !== unlockedTiles[i].char);
+          if (changed) break;
+        }
+
+        unlockedIndices.forEach((slotIdx, i) => {
+          state.tiles[slotIdx] = shuffled[i];
+        });
+
+        positionAllTiles();
+        updateWordBannerAndControls();
+        syncUrl();
+      }
+
+      function sortUnlockedAZ() {
+        const unlockedIndices = [];
+        const unlockedTiles = [];
+
+        state.tiles.forEach((tile, idx) => {
+          if (!tile.locked) {
+            unlockedIndices.push(idx);
+            unlockedTiles.push(tile);
+          }
+        });
+
+        if (unlockedTiles.length < 2) return;
+
+        clearSelection();
+        unlockedTiles.sort((a, b) => a.char.localeCompare(b.char, 'es'));
+        unlockedIndices.forEach((slotIdx, i) => {
+          state.tiles[slotIdx] = unlockedTiles[i];
+        });
+
+        positionAllTiles();
+        updateWordBannerAndControls();
+        syncUrl();
+      }
+
+      function clearSelection() {
+        if (state.selectedId === null) return;
+        const prevIdx = state.tiles.findIndex(t => t.id === state.selectedId);
+        state.selectedId = null;
+        if (prevIdx !== -1) {
+          state.tiles[prevIdx].el.classList.remove('is-selected');
+          positionTileAtSlot(state.tiles[prevIdx], prevIdx);
+        }
+      }
+
+      function reorderUnlockedTile(fromIdx, toIdx) {
+        if (fromIdx === toIdx) return false;
+        if (state.tiles[toIdx].locked) return false;
+
+        const unlockedIndices = [];
+        const unlockedTiles = [];
+        for (let i = 0; i < state.tiles.length; i++) {
+          if (!state.tiles[i].locked) {
+            unlockedIndices.push(i);
+            unlockedTiles.push(state.tiles[i]);
+          }
+        }
+
+        const uFrom = unlockedIndices.indexOf(fromIdx);
+        const uTo = unlockedIndices.indexOf(toIdx);
+        if (uFrom === -1 || uTo === -1 || uFrom === uTo) return false;
+
+        const [moved] = unlockedTiles.splice(uFrom, 1);
+        unlockedTiles.splice(uTo, 0, moved);
+
+        unlockedIndices.forEach((slotIdx, i) => {
+          state.tiles[slotIdx] = unlockedTiles[i];
+        });
+
+        return true;
+      }
+
+      // =======================================================================
+      // Ultra-Responsive Elastic Drag Engine
+      // =======================================================================
+      function triggerLockedShake(tile) {
+        tile.el.classList.remove('shake');
+        void tile.el.offsetWidth;
+        tile.el.classList.add('shake');
+      }
+
+      function setTargetSlotHighlight(slotIdx) {
+        state.slots.forEach((s, i) => {
+          s.guideEl.classList.toggle('is-target', i === slotIdx);
+        });
+      }
+
+      function onTilePointerDown(e, tile) {
+        if (e.button && e.button !== 0) return;
+
+        if (tile.locked) {
+          triggerLockedShake(tile);
+          return;
+        }
+
+        const currentIdx = state.tiles.indexOf(tile);
+        const slot = state.slots[currentIdx];
+        if (!slot) return;
+
+        tile.el.setPointerCapture(e.pointerId);
+
+        const session = {
+          tile,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          originX: slot.x,
+          originY: slot.y,
+          currentX: slot.x,
+          currentY: slot.y,
+          lastClientX: e.clientX,
+          velX: 0,
+          slotIdx: currentIdx,
+          hasMoved: false,
+          rafId: null,
+          pendingX: e.clientX,
+          pendingY: e.clientY
+        };
+
+        state.dragging = session;
+
+        const onMove = ev => {
+          if (!state.dragging || ev.pointerId !== session.pointerId) return;
+          session.pendingX = ev.clientX;
+          session.pendingY = ev.clientY;
+
+          if (!session.hasMoved) {
+            const dist = Math.hypot(ev.clientX - session.startX, ev.clientY - session.startY);
+            if (dist < 4) return;
+
+            session.hasMoved = true;
+            clearSelection();
+            tile.el.classList.remove('is-dropping');
+            tile.el.classList.add('is-dragging');
+            setTargetSlotHighlight(session.slotIdx);
+          }
+
+          if (!session.rafId) {
+            session.rafId = requestAnimationFrame(() => updateDragFrame(session));
+          }
+        };
+
+        const onUp = ev => {
+          if (!state.dragging || ev.pointerId !== session.pointerId) return;
+
+          tile.el.removeEventListener('pointermove', onMove);
+          tile.el.removeEventListener('pointerup', onUp);
+          tile.el.removeEventListener('pointercancel', onUp);
+
+          if (session.rafId) {
+            cancelAnimationFrame(session.rafId);
+            session.rafId = null;
+          }
+
+          state.dragging = null;
+          setTargetSlotHighlight(-1);
+
+          if (!session.hasMoved) {
+            handleTileTap(tile);
+            return;
+          }
+
+          tile.el.classList.remove('is-dragging');
+          tile.el.classList.add('is-dropping');
+          positionTileAtSlot(tile, session.slotIdx);
+
+          setTimeout(() => {
+            tile.el.classList.remove('is-dropping');
+          }, 270);
+
+          setTimeout(syncUrl, 0);
+        };
+
+        tile.el.addEventListener('pointermove', onMove);
+        tile.el.addEventListener('pointerup', onUp);
+        tile.el.addEventListener('pointercancel', onUp);
+      }
+
+      function updateDragFrame(session) {
+        session.rafId = null;
+        if (state.dragging !== session) return;
+
+        const dx = session.pendingX - session.startX;
+        const dy = session.pendingY - session.startY;
+        const rawVelX = session.pendingX - session.lastClientX;
+        session.lastClientX = session.pendingX;
+
+        session.velX = session.velX * 0.65 + rawVelX * 0.35;
+        const tilt = Math.max(-8, Math.min(8, session.velX * 0.45));
+
+        session.currentX = session.originX + dx;
+        session.currentY = session.originY + dy;
+
+        session.tile.el.style.transform =
+          `translate3d(${session.currentX}px, ${session.currentY}px, 0) scale(1.1) rotate(${tilt.toFixed(2)}deg)`;
+
+        const currentSlot = state.slots[session.slotIdx];
+        const tileCx = session.currentX + currentSlot.w / 2;
+        const tileCy = session.currentY + currentSlot.h / 2;
+
+        let bestIdx = session.slotIdx;
+        let bestDist = Math.hypot(tileCx - currentSlot.cx, tileCy - currentSlot.cy);
+
+        for (let i = 0; i < state.slots.length; i++) {
+          if (i === session.slotIdx) continue;
+          if (state.tiles[i].locked) continue;
+          const s = state.slots[i];
+          const d = Math.hypot(tileCx - s.cx, tileCy - s.cy);
+          if (d < bestDist - 6) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+
+        if (bestIdx !== session.slotIdx) {
+          if (reorderUnlockedTile(session.slotIdx, bestIdx)) {
+            session.slotIdx = bestIdx;
+            setTargetSlotHighlight(bestIdx);
+            positionAllTiles(session.tile);
+            updateWordBannerAndControls();
+            if (navigator.vibrate) {
+              try { navigator.vibrate(6); } catch {}
+            }
+          }
+        }
+      }
+
+      function handleTileTap(tile) {
+        if (state.selectedId === tile.id) {
+          clearSelection();
+          return;
+        }
+
+        if (state.selectedId !== null) {
+          const idxA = state.tiles.findIndex(t => t.id === state.selectedId);
+          const idxB = state.tiles.indexOf(tile);
+          if (idxA !== -1 && idxB !== -1) {
+            state.tiles[idxA].el.classList.remove('is-selected');
+            state.selectedId = null;
+            [state.tiles[idxA], state.tiles[idxB]] = [state.tiles[idxB], state.tiles[idxA]];
+            positionAllTiles();
+            updateWordBannerAndControls();
+            syncUrl();
+            return;
+          }
+        }
+
+        state.selectedId = tile.id;
+        tile.el.classList.add('is-selected');
+        positionTileAtSlot(tile, state.tiles.indexOf(tile));
+      }
+
+      // =======================================================================
+      // Compact URL Sharing (#PALABRA.mask)
+      // =======================================================================
+      function syncUrl() {
+        const url = new URL(window.location.href);
+        if (state.tiles.length === 0) {
+          if (url.hash) {
+            url.hash = '';
+            window.history.replaceState(null, '', url.toString());
+          }
+          return;
+        }
+
+        const word = state.tiles.map(t => t.char).join('');
+        let mask = 0;
+        state.tiles.forEach((t, i) => {
+          if (t.locked) mask |= (1 << i);
+        });
+
+        url.hash = encodeURIComponent(word) + (mask ? '.' + mask.toString(36) : '');
+        window.history.replaceState(null, '', url.toString());
+      }
+
+      function restoreFromHash() {
+        const raw = window.location.hash ? window.location.hash.slice(1) : '';
+        if (!raw) return false;
+
+        const [wordPart, maskPart] = raw.split('.');
+        let decodedWord = '';
+        try {
+          decodedWord = decodeURIComponent(wordPart);
+        } catch {
+          return false;
+        }
+
+        const letters = extractLetters(decodedWord);
+        if (letters.length === 0) return false;
+
+        const mask = maskPart ? parseInt(maskPart, 36) || 0 : 0;
+        wordInput.value = letters.join('');
+        updateCounter();
+        loadWord(letters, mask);
+        return true;
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(successMsg))
+            .catch(() => prompt('Copiar:', text));
+        } else {
+          prompt('Copiar:', text);
+        }
+      }
+
+      // =======================================================================
+      // PWA Install Prompt & Auto-Updating Service Worker
+      // =======================================================================
+      let deferredInstallPrompt = null;
+
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstall.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstall.classList.add('hidden');
+        showToast('App instalada');
+      });
+
+      btnInstall.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        btnInstall.classList.add('hidden');
+      });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then(reg => {
+              document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                  reg.update().catch(() => {});
+                }
+              });
+            })
+            .catch(() => {});
+        });
+      }
+
+      // =======================================================================
+      // Events & Init
+      // =======================================================================
+      wordInput.addEventListener('input', updateCounter);
+
+      wordForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const letters = extractLetters(wordInput.value);
+        if (letters.length === 0) {
+          wordInput.focus();
+          return;
+        }
+        wordInput.blur();
+        loadWord(letters, 0);
+      });
+
+      btnShuffle.addEventListener('click', shuffleUnlocked);
+      btnSortAZ.addEventListener('click', sortUnlockedAZ);
+      btnUnlockAll.addEventListener('click', unlockAll);
+
+      btnShare.addEventListener('click', () => {
+        if (state.tiles.length === 0) return;
+        syncUrl();
+        copyText(window.location.href, 'Link copiado');
+      });
+
+      wordBanner.addEventListener('click', () => {
+        const word = state.tiles.map(t => t.char).join('');
+        if (word) copyText(word, `"${word}" copiado`);
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.code === 'Space' && document.activeElement !== wordInput && state.tiles.length > 1) {
+          e.preventDefault();
+          shuffleUnlocked();
+        }
+      });
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => computeLayout());
+        ro.observe(boardStage);
+      } else {
+        window.addEventListener('resize', computeLayout);
+      }
+
+      if (!restoreFromHash()) {
+        updateCounter();
+        updateWordBannerAndControls();
+        wordInput.focus();
+      }
+    })();
+  </script>
+</body>
+</html>
