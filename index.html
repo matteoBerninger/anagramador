@@ -514,6 +514,170 @@
       opacity: 1;
     }
 
+    /* iOS Install Modal */
+    .install-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .install-modal-backdrop.open {
+      opacity: 1;
+    }
+
+    .install-modal {
+      width: 100%;
+      max-width: 390px;
+      background: #131d31;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.24s var(--spring);
+      user-select: text;
+    }
+
+    .install-modal-backdrop.open .install-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .install-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .install-modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .install-modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .install-modal-close:active {
+      transform: scale(0.94);
+    }
+
+    .install-safari-note {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      color: #bae6fd;
+    }
+
+    .install-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .install-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.9rem;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+
+    .install-step-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .install-inline-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: -3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      margin: 0 2px;
+    }
+
+    .install-inline-icon svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .install-modal-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .install-modal-footer {
+      display: flex;
+      margin-top: 2px;
+    }
+
+    .install-modal-footer .btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    @media (max-width: 600px) {
+      .install-modal-backdrop {
+        align-items: flex-end;
+        padding: 12px 12px max(14px, env(safe-area-inset-bottom));
+      }
+
+      .install-modal {
+        max-width: 100%;
+        border-radius: 22px;
+      }
+    }
+
     @media (max-width: 600px) {
       body {
         padding: max(14px, env(safe-area-inset-top)) 12px max(32px, env(safe-area-inset-bottom));
@@ -612,6 +776,47 @@
 
   <div class="toast" id="toast"></div>
 
+  <div class="install-modal-backdrop hidden" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+    <div class="install-modal">
+      <div class="install-modal-header">
+        <h2 class="install-modal-title" id="iosInstallTitle">Instalar en iPhone / iPad</h2>
+        <button type="button" class="install-modal-close" id="iosInstallClose" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="install-safari-note hidden" id="iosSafariNote">
+        Si abriste este link desde WhatsApp, Instagram u otra app, tocá primero <strong>Abrir en Safari</strong>.
+      </p>
+      <ol class="install-steps">
+        <li class="install-step">
+          <span class="install-step-num">1</span>
+          <span>
+            Tocá el botón <strong>Compartir</strong>
+            <span class="install-inline-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 8 12 3 17 8"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+            </span>
+            en la barra inferior de Safari <em>(o dentro del menú <strong>•••</strong>)</em>.
+          </span>
+        </li>
+        <li class="install-step">
+          <span class="install-step-num">2</span>
+          <span>
+            Deslizá hacia abajo y elegí <strong>Agregar a inicio</strong>
+            <span class="install-inline-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            </span>.
+          </span>
+        </li>
+        <li class="install-step">
+          <span class="install-step-num">3</span>
+          <span>Tocá <strong>Agregar</strong> arriba a la derecha para instalarla como app.</span>
+        </li>
+      </ol>
+      <p class="install-modal-hint">Quedará con su ícono en tu pantalla de inicio y se abrirá en pantalla completa, incluso sin conexión.</p>
+      <div class="install-modal-footer">
+        <button type="button" class="btn btn-primary" id="iosInstallDone">Entendido</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const MAX_LETTERS = 25;
@@ -637,6 +842,10 @@
       const btnShare = document.getElementById('btnShare');
       const btnInstall = document.getElementById('btnInstall');
       const toastEl = document.getElementById('toast');
+      const iosInstallModal = document.getElementById('iosInstallModal');
+      const iosInstallClose = document.getElementById('iosInstallClose');
+      const iosInstallDone = document.getElementById('iosInstallDone');
+      const iosSafariNote = document.getElementById('iosSafariNote');
 
       // Persistent State
       const state = {
@@ -1229,6 +1438,31 @@
       // PWA Install Prompt & Auto-Updating Service Worker
       // =======================================================================
       let deferredInstallPrompt = null;
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isSafariIOS = isIOS &&
+        /Safari/.test(navigator.userAgent) &&
+        !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|WhatsApp|Line|Twitter|MicroMessenger/.test(navigator.userAgent);
+
+      function openIosInstallModal() {
+        iosSafariNote.classList.toggle('hidden', isSafariIOS);
+        iosInstallModal.classList.remove('hidden');
+        requestAnimationFrame(() => iosInstallModal.classList.add('open'));
+      }
+
+      function closeIosInstallModal() {
+        iosInstallModal.classList.remove('open');
+        setTimeout(() => {
+          if (!iosInstallModal.classList.contains('open')) {
+            iosInstallModal.classList.add('hidden');
+          }
+        }, 200);
+      }
+
+      if (isIOS && !isStandalone) {
+        btnInstall.classList.remove('hidden');
+      }
 
       window.addEventListener('beforeinstallprompt', e => {
         e.preventDefault();
@@ -1243,11 +1477,22 @@
       });
 
       btnInstall.addEventListener('click', async () => {
-        if (!deferredInstallPrompt) return;
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        btnInstall.classList.add('hidden');
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          btnInstall.classList.add('hidden');
+          return;
+        }
+        if (isIOS && !isStandalone) {
+          openIosInstallModal();
+        }
+      });
+
+      iosInstallClose.addEventListener('click', closeIosInstallModal);
+      iosInstallDone.addEventListener('click', closeIosInstallModal);
+      iosInstallModal.addEventListener('click', e => {
+        if (e.target === iosInstallModal) closeIosInstallModal();
       });
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -1296,7 +1541,11 @@
       });
 
       document.addEventListener('keydown', e => {
-        if (e.code === 'Space' && document.activeElement !== wordInput && state.tiles.length > 1) {
+        if (e.key === 'Escape' && !iosInstallModal.classList.contains('hidden')) {
+          closeIosInstallModal();
+          return;
+        }
+        if (e.code === 'Space' && iosInstallModal.classList.contains('hidden') && document.activeElement !== wordInput && state.tiles.length > 1) {
           e.preventDefault();
           shuffleUnlocked();
         }
